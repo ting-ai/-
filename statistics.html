@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>收支统计 - 个人收支记录系统</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 添加预加载样式，减少初始闪动 -->
+    <style>
+        .preload * {
+            transition: none !important;
+        }
+        .chart-placeholder {
+            height: 300px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body class="preload">
+    <div class="container">
+        <!-- 左侧导航栏 -->
+        <nav class="sidebar">
+            <div class="logo">
+                <h2>个人收支记录</h2>
+            </div>
+            <div class="user-info">
+                <span id="username"></span>
+                <button onclick="logout()" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> 退出
+                </button>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html"><i class="fas fa-book"></i> 收支记录</a></li>
+                <li class="active"><a href="statistics.html"><i class="fas fa-chart-bar"></i> 收支统计</a></li>
+                <li><a href="budget.html"><i class="fas fa-wallet"></i> 预算管理</a></li>
+                <li><a href="#"><i class="fas fa-cog"></i> 系统设置</a></li>
+            </ul>
+        </nav>
+
+        <!-- 主要内容区域 -->
+        <main class="main-content">
+            <!-- 时间筛选器 -->
+            <div class="filters">
+                <div class="date-filters">
+                    <div class="date-range-selector">
+                        <div class="date-field">
+                            <label for="startDate">开始日期</label>
+                            <input type="date" id="startDate" class="date-input">
+                        </div>
+                        <span class="date-separator">至</span>
+                        <div class="date-field">
+                            <label for="endDate">结束日期</label>
+                            <input type="date" id="endDate" class="date-input">
+                        </div>
+                    </div>
+                </div>
+                <button class="refresh-btn" id="refreshBtn">
+                    <i class="fas fa-sync-alt"></i> 刷新统计
+                </button>
+            </div>
+
+            <!-- 统计概览 -->
+            <div class="stats-overview">
+                <div class="stat-card income-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-arrow-up"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>总收入</h3>
+                        <p id="totalIncome">0.00</p>
+                    </div>
+                </div>
+                <div class="stat-card expense-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>总支出</h3>
+                        <p id="totalExpense">0.00</p>
+                    </div>
+                </div>
+                <div class="stat-card balance-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>结余</h3>
+                        <p id="totalBalance">0.00</p>
+                    </div>
+                </div>
+                <div class="stat-card ratio-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-chart-pie"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>收支比例</h3>
+                        <p id="incomeExpenseRatio">0%</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图表区域 -->
+            <div class="charts-container">
+                <!-- 收入分类统计 -->
+                <div class="chart-section fade-in">
+                    <h2>
+                        <i class="fas fa-chart-pie text-success"></i>
+                        收入分类统计
+                    </h2>
+                    <div class="chart-container">
+                        <canvas id="incomePieChart"></canvas>
+                    </div>
+                    <div id="incomeCategoryList" class="category-list"></div>
+                </div>
+
+                <!-- 支出分类统计 -->
+                <div class="chart-section fade-in">
+                    <h2>
+                        <i class="fas fa-chart-pie text-danger"></i>
+                        支出分类统计
+                    </h2>
+                    <div class="chart-container">
+                        <canvas id="expensePieChart"></canvas>
+                    </div>
+                    <div id="expenseCategoryList" class="category-list"></div>
+                </div>
+
+                <!-- 收支趋势图 -->
+                <div class="chart-section full-width fade-in">
+                    <h2>
+                        <i class="fas fa-chart-line"></i>
+                        收支趋势分析
+                    </h2>
+                    <div class="chart-container">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 资产负债趋势图 -->
+                <div class="chart-section full-width fade-in">
+                    <h2>
+                        <i class="fas fa-balance-scale"></i>
+                        结余变化趋势
+                    </h2>
+                    <div class="chart-container">
+                        <canvas id="balanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 消息提示 -->
+    <div id="message" class="message"></div>
+
+    <!-- 加载中状态 -->
+    <div id="loading" class="loading"></div>
+
+    <!-- 先引入通用JS文件，确保logout函数可用 -->
+    <script src="js/auth.js"></script>
+    <script src="js/statistics.js"></script>
+    
+    <script>
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', async function() {
+            // 检查用户是否已登录
+            const isAuthenticated = await checkAuth();
+            if (!isAuthenticated) {
+                return;
+            }
+            
+            // 初始化统计页面
+            if (typeof initStatistics === 'function') {
+                initStatistics();
+            }
+            
+            // 页面完全加载后移除预加载类
+            window.addEventListener('load', function() {
+                setTimeout(function() {
+                    document.body.classList.remove('preload');
+                }, 100);
+            });
+        });
+    </script>
+</body>
+</html> 

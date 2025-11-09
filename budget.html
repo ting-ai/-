@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>预算管理 - 个人收支记录系统</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    /* 预算管理特有样式 */
+    .budget-overview {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    
+    /* 年月选择器样式 */
+    .filter-controls {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    
+    .filter-controls .form-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .filter-controls label {
+      font-weight: 500;
+      color: #555;
+    }
+    
+    .filter-controls select {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background-color: #fff;
+      font-size: 14px;
+      outline: none;
+      width: auto;
+      min-width: 100px;
+    }
+    
+    .filter-controls select:focus {
+      border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+    }
+    
+    /* 表单操作按钮 */
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    
+    .cancel-btn {
+      padding: 8px 15px;
+      background-color: #f5f5f5;
+      color: #333;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    
+    .cancel-btn:hover {
+      background-color: #e0e0e0;
+    }
+    
+    .submit-btn {
+      padding: 8px 15px;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    
+    .submit-btn:hover {
+      background-color: #2980b9;
+    }
+    
+    .budget-progress {
+      margin-top: 20px;
+    }
+    
+    .progress-bar {
+      height: 20px;
+      width: 100%;
+      background-color: #f0f0f0;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    
+    .progress {
+      height: 100%;
+      background-color: #4CAF50;
+      border-radius: 10px;
+      transition: width 0.3s ease;
+    }
+    
+    .progress.warning {
+      background-color: #ff9800;
+    }
+    
+    .progress.danger {
+      background-color: #f44336;
+    }
+    
+    .progress-text {
+      text-align: center;
+      margin-top: 5px;
+      font-size: 14px;
+      color: #666;
+    }
+    
+    .budget-tabs {
+      display: flex;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #ddd;
+    }
+    
+    .tab-btn {
+      padding: 10px 20px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+    
+    .tab-btn.active {
+      border-bottom: 2px solid #3498db;
+      color: #3498db;
+    }
+    
+    .budget-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .budget-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    
+    .budget-item {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      padding: 15px;
+      transition: transform 0.2s;
+    }
+    
+    .budget-item:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .budget-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    
+    .budget-header h4 {
+      margin: 0;
+      font-size: 18px;
+      color: #333;
+    }
+    
+    .budget-actions {
+      display: flex;
+    }
+    
+    .budget-actions button {
+      background: none;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 5px;
+      color: #666;
+      transition: color 0.2s;
+    }
+    
+    .edit-btn:hover {
+      color: #3498db;
+    }
+    
+    .delete-btn:hover {
+      color: #e74c3c;
+    }
+    
+    .budget-info {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    
+    .budget-amount {
+      color: #666;
+    }
+    
+    .budget-used {
+      color: #e74c3c;
+    }
+    
+    .budget-remaining {
+      color: #27ae60;
+    }
+    
+    .budget-form {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .budget-history-list {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      padding: 20px;
+    }
+    
+    .budget-history-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+    }
+    
+    .budget-history-item:last-child {
+      border-bottom: none;
+    }
+    
+    .no-budgets {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 30px;
+      color: #999;
+      font-style: italic;
+    }
+    
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+    }
+    
+    .modal-content {
+      background-color: #fff;
+      margin: 10% auto;
+      padding: 20px;
+      border-radius: 8px;
+      width: 80%;
+      max-width: 500px;
+      position: relative;
+    }
+    
+    .close-btn {
+      position: absolute;
+      right: 20px;
+      top: 15px;
+      font-size: 24px;
+      cursor: pointer;
+      color: #666;
+    }
+    
+    .close-btn:hover {
+      color: #000;
+    }
+    
+    @media (max-width: 768px) {
+      .budget-list {
+        grid-template-columns: 1fr;
+      }
+      
+      .budget-info {
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+      
+      .modal-content {
+        width: 90%;
+        margin: 20% auto;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- 左侧导航栏 -->
+  <nav class="sidebar">
+    <div class="logo">
+      <h2>个人收支记录</h2>
+    </div>
+    <div class="user-info">
+      <span id="username"></span>
+      <button onclick="window.logout()" class="logout-btn">
+        <i class="fas fa-sign-out-alt"></i> 退出
+      </button>
+    </div>
+    <ul class="nav-links">
+      <li><a href="index.html"><i class="fas fa-book"></i> 收支记录</a></li>
+      <li><a href="statistics.html"><i class="fas fa-chart-bar"></i> 收支统计</a></li>
+      <li class="active"><a href="budget.html"><i class="fas fa-wallet"></i> 预算管理</a></li>
+      <li><a href="index.html"><i class="fas fa-cog"></i> 返回首页</a></li>
+    </ul>
+  </nav>
+
+  <!-- 主要内容区域 -->
+  <main class="main-content">
+    <!-- 预算概览 -->
+    <div class="budget-overview">
+      <h2>本月预算概览</h2>
+      <!-- 添加年月选择器 -->
+      <div class="filter-controls">
+        <div class="form-group">
+          <label for="yearSelector">年份</label>
+          <select id="yearSelector" name="year">
+            <!-- 年份选项会由JS动态生成 -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="monthSelector">月份</label>
+          <select id="monthSelector" name="month">
+            <!-- 月份选项会由JS动态生成 -->
+          </select>
+        </div>
+      </div>
+      <div class="stats-overview">
+        <div class="stat-card budget-card">
+          <div class="stat-icon">
+            <i class="fas fa-chart-pie"></i>
+          </div>
+          <div class="stat-info">
+            <h3>总预算</h3>
+            <p id="totalBudget">¥0.00</p>
+          </div>
+        </div>
+        <div class="stat-card expense-card">
+          <div class="stat-icon">
+            <i class="fas fa-arrow-down"></i>
+          </div>
+          <div class="stat-info">
+            <h3>已支出</h3>
+            <p id="totalExpense">¥0.00</p>
+          </div>
+        </div>
+        <div class="stat-card balance-card">
+          <div class="stat-icon">
+            <i class="fas fa-wallet"></i>
+          </div>
+          <div class="stat-info">
+            <h3>剩余预算</h3>
+            <p id="remainingBudget">¥0.00</p>
+          </div>
+        </div>
+        <div class="stat-card ratio-card">
+          <div class="stat-icon">
+            <i class="fas fa-percentage"></i>
+          </div>
+          <div class="stat-info">
+            <h3>使用率</h3>
+            <p id="usageRate">0%</p>
+          </div>
+        </div>
+      </div>
+      <div class="budget-progress">
+        <div class="progress-bar">
+          <div class="progress" id="budgetProgressBar"></div>
+        </div>
+        <p class="progress-text" id="progressText">预算使用情况</p>
+      </div>
+    </div>
+
+    <!-- 预算详情 -->
+    <div class="budget-details">
+      <div class="budget-tabs">
+        <button class="tab-btn active" data-tab="categoryBudgets">分类预算</button>
+        <button class="tab-btn" data-tab="monthlyBudget">月度预算</button>
+      </div>
+
+      <div class="tab-content" id="categoryBudgets">
+        <div class="budget-list-header">
+          <h3>分类预算设置</h3>
+          <button id="addCategoryBudgetBtn" class="add-btn">
+            <i class="fas fa-plus"></i> 添加分类预算
+          </button>
+        </div>
+        <div class="budget-list" id="categoryBudgetsList">
+          <!-- 预算项会动态添加在这里 -->
+        </div>
+      </div>
+
+      <div class="tab-content" id="monthlyBudget" style="display: none;">
+        <div class="budget-form">
+          <h3>设置月度总预算</h3>
+          <form id="monthlyBudgetForm">
+            <div class="form-group">
+              <label for="budgetYear">年份</label>
+              <select id="budgetYear" name="year" required>
+                <!-- 年份选项会由JS动态生成 -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="budgetMonth">月份</label>
+              <select id="budgetMonth" name="month" required>
+                <!-- 月份选项会由JS动态生成 -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="budgetAmount">预算金额</label>
+              <input type="number" id="budgetAmount" name="amount" step="0.01" min="0" max="1000000" required>
+              <small class="form-text text-muted">请输入0到100万之间的数值</small>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="cancel-btn" onclick="document.getElementById('monthlyBudgetForm').reset()">取消</button>
+              <button type="submit" class="submit-btn">保存预算</button>
+            </div>
+          </form>
+        </div>
+        <div class="monthly-history">
+          <h3>历史月度预算</h3>
+          <div class="budget-history-list" id="budgetHistoryList">
+            <!-- 历史预算会动态添加在这里 -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 添加分类预算弹窗 -->
+<div id="categoryBudgetModal" class="modal">
+  <div class="modal-content">
+    <span class="close-btn">&times;</span>
+    <h3>添加分类预算</h3>
+    <form id="categoryBudgetForm" autocomplete="off">
+      <div class="form-group">
+        <label for="budgetCategory">支出类别</label>
+        <select id="budgetCategory" name="category_id" required>
+          <option value="">请选择分类</option>
+          <!-- 类别选项会由JS动态生成 -->
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="categoryBudgetYear">年份</label>
+        <select id="categoryBudgetYear" name="year" required>
+          <!-- 年份选项会由JS动态生成 -->
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="categoryBudgetMonth">月份</label>
+        <select id="categoryBudgetMonth" name="month" required>
+          <!-- 月份选项会由JS动态生成 -->
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="categoryBudgetAmount">预算金额</label>
+        <input type="number" id="categoryBudgetAmount" name="amount" step="0.01" min="0" max="1000000" required>
+        <small class="form-text text-muted">请输入0到100万之间的数值</small>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="cancel-btn" onclick="document.getElementById('categoryBudgetModal').style.display='none'">取消</button>
+        <button type="submit" class="submit-btn">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 加载中提示 -->
+<div id="loading" class="loading-overlay" style="display: none;">
+  <div class="loading-spinner"></div>
+  <p>加载中...</p>
+</div>
+
+<!-- 错误提示 -->
+<div id="error-message" class="error-message"></div>
+
+<!-- 提示模态框 -->
+<div id="messageModal" class="message-modal">
+  <div class="message-content">
+    <i class="message-icon"></i>
+    <p class="message-text"></p>
+  </div>
+</div>
+
+<!-- 先引入通用JS文件，确保logout函数可用 -->
+<script src="js/auth.js"></script>
+<script src="js/budget.js"></script>
+
+<script>
+  // 确保全局logout函数可用
+  window.logout = window.logout || function() {
+    console.log('使用备用登出函数');
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = 'login.html';
+  };
+  
+  // 客户端表单验证
+  document.addEventListener('DOMContentLoaded', function() {
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+      form.addEventListener('submit', function(event) {
+        const amountInput = form.querySelector('input[name="amount"]');
+        if (amountInput) {
+          const amount = parseFloat(amountInput.value);
+          if (isNaN(amount) || amount < 0 || amount > 1000000) {
+            event.preventDefault();
+            alert('请输入有效的预算金额（0到100万之间）');
+            return false;
+          }
+        }
+        
+        const categorySelect = form.querySelector('select[name="category_id"]');
+        if (categorySelect && categorySelect.value === '') {
+          event.preventDefault();
+          alert('请选择支出类别');
+          return false;
+        }
+        
+        return true;
+      });
+    });
+
+    // 添加预算选项卡切换事件
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+    
+    tabButtons.forEach(button => {
+      button.addEventListener('click', function() {
+        const tabId = this.getAttribute('data-tab');
+        
+        // 移除所有活动类
+        tabButtons.forEach(btn => btn.classList.remove('active'));
+        tabContents.forEach(content => content.style.display = 'none');
+        
+        // 添加活动类到当前选项卡
+        this.classList.add('active');
+        document.getElementById(tabId).style.display = 'block';
+      });
+    });
+
+    // 注意：这里移除了重复的模态框打开/关闭逻辑，现在完全由budget.js中的代码处理
+  });
+</script>
+</body>
+</html>

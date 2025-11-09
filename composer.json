@@ -1,0 +1,16 @@
+{
+    "name": "yourname/personal-finance-system",
+    "description": "Personal Finance Management System",
+    "type": "project",
+    "require": {
+        "php": ">=7.2",
+        "phpoffice/phpspreadsheet": "^1.29"
+    },
+    "authors": [
+        {
+            "name": "zhengjun",
+            "email": "504505927@qq.com"
+        }
+    ],
+    "minimum-stability": "stable"
+} 
